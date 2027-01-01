@@ -13,7 +13,7 @@
 - 实时预览卡片及制卡字段，支持连续制卡、移除卡片、清空队列和批量导出。
 - 支持 `Ctrl + Alt + F1` 快捷键，以及「保留选项和解释」开关。
 - 使用 `localStorage` 自动保存已加入队列的卡片，刷新或重新打开网页时恢复。
-- 响应式布局，适配桌面及窄屏设备。
+- 紧凑型响应式布局，适配桌面及窄屏设备。
 
 ## 使用方法
 
@@ -95,7 +95,7 @@ anki-japanese-mcq-builder/
 | 模块 | 维护入口 |
 | --- | --- |
 | 标签页名称及内部版本号 | `<title>`、页眉 `h1` |
-| 主题颜色与布局 | CSS `:root`、响应式规则 |
+| 主题颜色与布局 | CSS `:root`、`.head`、`main`、`.panel` 及响应式规则（标题与主体间距分别由页眉底部和主体顶部内边距控制） |
 | 图标及圆角 | `tab-icon` 的 `data-source`、Canvas 初始化脚本 |
 | 匹配及选项顺序 | `positions()`、`analyze()`、`shuffled()` |
 | 挖空及解释生成 | `BLANK`、`normalizeExplanation()`、`makeCard()` |

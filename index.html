@@ -80,18 +80,18 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
   outline: 3px solid var(--focus);
   outline-offset: 2px;
 }
-/* 顶部标题区：直接使用 body 的背景，无独立色块或分界线；图标在标题左侧，桌面为 42px，圆角约为宽度的六分之一。 */
+/* 顶部标题区：沿用页面背景，底部仅留 5px；与 main 的 4px 顶部内边距合计 9px，避免重复留白。 */
 .head {
   max-width: 1200px;
   margin: auto;
-  padding: 16px 28px;
+  padding: 12px 28px 5px;
 }
 h1 {
   display: flex;
   align-items: center;
   gap: 12px;
   font-size: 25px;
-  margin: 3px 0 2px;
+  margin: 0;
   letter-spacing: -.6px;
 }
 .heading-icon {
@@ -117,19 +117,19 @@ p {
 main {
   max-width: 1200px;
   margin: 0 auto;
-  padding: 24px 28px 40px;
+  padding: 4px 28px 24px;
 }
 .workspace {
   display: grid;
   grid-template-columns: minmax(0,1fr) minmax(0,1fr);
-  gap: 20px;
+  gap: 16px;
   align-items: start;
 }
 .panel {
   background: var(--panel);
   border: 1px solid var(--line);
   border-radius: 15px;
-  padding: 22px;
+  padding: 18px;
   box-shadow: var(--shadow);
 }
 .section-head {
@@ -140,17 +140,17 @@ main {
 }
 /* 普通标题与带操作按钮的队列标题共享间距，无需额外包裹层。 */
 .section-head,.section-title {
-  margin-bottom: 18px;
+  margin-bottom: 12px;
 }
 /* 录入区：原文、候选选项、选项解释、题目解释及位置选择框均继承 body 的 15px 字体及行高；移动端同样统一，仅调整控件内边距。 */
 .field {
-  margin-bottom: 15px;
+  margin-bottom: 10px;
 }
 label,.label {
   display: block;
   font-weight: 650;
   font-size: 13px;
-  margin-bottom: 6px;
+  margin-bottom: 5px;
 }
 textarea,input,select {
   width: 100%;
@@ -162,18 +162,20 @@ textarea,input,select {
   min-width: 0;
 }
 textarea {
+  /* 块级布局消除行内控件基线下方的额外空隙。 */
+  display: block;
   resize: vertical;
 }
 #source {
-  min-height: 105px;
+  min-height: 88px;
 }
 #question-explanation {
-  min-height: 70px;
+  min-height: 64px;
 }
 .options {
   display: grid;
-  gap: 9px;
-  margin: 9px 0 15px;
+  gap: 8px;
+  margin: 0 0 10px;
 }
 .option-input {
   display: grid;
@@ -201,13 +203,13 @@ textarea {
 }
 /* 状态信息：普通、成功、警告、错误；对应 JS 中 setStatus 的 kind。 */
 .status {
-  padding: 11px 13px;
+  padding: 8px 10px;
   border-radius: 9px;
   background: #fbf0f2;
   color: var(--muted);
   font-size: 13px;
   overflow-wrap: anywhere;
-  margin-bottom: 12px;
+  margin-bottom: 10px;
 }
 .status.success {
   background: var(--soft);
@@ -270,9 +272,10 @@ textarea {
 
 /* 可折叠制卡字段及预览题目、选项样式。 */
 details {
-  margin: 16px 0;
+  /* 仅保留顶部间距，底部留白由卡片自身 padding 提供。 */
+  margin: 10px 0 0;
   border-top: 1px solid var(--line);
-  padding-top: 13px;
+  padding-top: 10px;
 }
 summary {
   cursor: pointer;
@@ -283,9 +286,9 @@ summary {
 .question {
   background: #fff6f7;
   border: 1px solid var(--line);
-  padding: 16px;
+  padding: 12px;
   border-radius: 10px;
-  min-height: 80px;
+  min-height: 64px;
   font-size: 18px;
   line-height: 1.7;
   white-space: pre-wrap;
@@ -294,7 +297,7 @@ summary {
 .preview-options {
   display: grid;
   gap: 8px;
-  margin: 12px 0 18px;
+  margin: 8px 0 0;
 }
 .choice {
   display: flex;
@@ -332,7 +335,7 @@ summary {
   border-collapse: collapse;
   font-size: 13px;
   table-layout: fixed;
-  margin: 10px 0;
+  margin: 8px 0 0;
 }
 .fields-table th,.fields-table td {
   border-bottom: 1px solid var(--line);
@@ -352,12 +355,13 @@ summary {
 }
 /* 队列列表及移除按钮布局。 */
 .queue {
-  margin-top: 20px;
+  margin-top: 16px;
 }
 .queue-list {
   display: grid;
   gap: 8px;
-  margin: 12px 0;
+  /* 队列标题已提供间距，列表不再重复增加上下边距。 */
+  margin: 0;
 }
 .queue-row {
   border: 1px solid var(--line);
@@ -383,7 +387,7 @@ summary {
 }
 .queue-empty {
   color: var(--muted);
-  padding: 18px;
+  padding: 12px;
   border: 1px dashed var(--line);
   border-radius: 9px;
   text-align: center;
@@ -416,7 +420,7 @@ summary {
     padding-right: 16px;
   }
   .panel {
-    padding: 17px;
+    padding: 14px;
   }
   .section-head {
     flex-wrap: wrap;
@@ -505,7 +509,7 @@ summary {
   <header class="head">
     <h1>
       <img id="heading-icon" class="heading-icon" width="42" height="42" alt="">
-      <span>Anki 选择题制卡工作台 <span class="sub">V2.9</span></span>
+      <span>Anki 选择题制卡工作台 <span class="sub">V3.0</span></span>
     </h1>
   </header>
   <!-- 图标初始化：Canvas 绘制透明圆角，仅生成显示用图标，不改原图数据。 -->
