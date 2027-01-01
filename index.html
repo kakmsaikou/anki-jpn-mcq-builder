@@ -353,38 +353,30 @@ summary {
 .empty {
   color: #987780;
 }
-/* 队列列表及移除按钮布局。 */
-.queue {
-  margin-top: 16px;
-}
-.queue-list {
-  display: grid;
-  gap: 8px;
-  /* 队列标题已提供间距，列表不再重复增加上下边距。 */
-  margin: 0;
-}
+/* 队列采用参考工作台的编号、摘要、操作按钮、按需展开详情布局。 */
+.queue { margin-top: 16px; }
+.queue-list { display: grid; gap: 8px; }
 .queue-row {
+  display: grid;
+  grid-template-columns: 28px minmax(0,1fr) auto;
+  align-items: start;
+  gap: 8px 12px;
   border: 1px solid var(--line);
   border-radius: 10px;
-  padding: 11px 13px;
-  display: flex;
-  gap: 12px;
-  align-items: center;
+  padding: 10px 12px;
 }
-.queue-row .body {
-  flex: 1;
-  min-width: 0;
-}
-.queue-row .q {
-  font-size: 15px;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-.queue-row .ans {
-  font-size: 12px;
-  color: var(--accent);
-  margin-top: 3px;
-}
+.queue-row.editing { border-color: var(--focus); background: #fff6f7; }
+.queue-num { color: var(--muted); font-size: 13px; font-weight: 700; padding-top: 3px; }
+.queue-row .body { min-width: 0; }
+.queue-row .q { white-space: pre-wrap; overflow-wrap: anywhere; }
+.queue-row .ans { font-size: 12px; color: var(--accent-dark); margin-top: 3px; overflow-wrap: anywhere; }
+.queue-tools { display: flex; flex-wrap: wrap; gap: 5px; justify-content: flex-end; }
+.queue-tools button { padding: 5px 9px; }
+.queue-details { grid-column: 2/-1; min-width: 0; border-top: 1px solid var(--line); padding-top: 8px; }
+.queue-details .fields-table { margin: 0; }
+.queue-details .fields-table tr:last-child > * { border-bottom: 0; }
+.edit-note { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px; }
+.edit-note span { flex: 1; min-width: 0; }
 .queue-empty {
   color: var(--muted);
   padding: 12px;
@@ -425,12 +417,9 @@ summary {
   .section-head {
     flex-wrap: wrap;
   }
-  .queue-row {
-    flex-wrap: wrap;
-  }
-  .queue-row .body {
-    flex-basis: 100%;
-  }
+  .queue-row { grid-template-columns: 22px minmax(0,1fr); gap: 6px; }
+  .queue-tools { grid-column: 2; justify-content: flex-start; }
+  .queue-details { grid-column: 1/-1; }
 }
 @media(max-width:420px) {
   h1 {
@@ -509,7 +498,7 @@ summary {
   <header class="head">
     <h1>
       <img id="heading-icon" class="heading-icon" width="42" height="42" alt="">
-      <span>Anki 选择题制卡工作台 <span class="sub">V3.0</span></span>
+      <span>Anki 选择题制卡工作台 <span class="sub">V3.2</span></span>
     </h1>
   </header>
   <!-- 图标初始化：Canvas 绘制透明圆角，仅生成显示用图标，不改原图数据。 -->
@@ -546,6 +535,11 @@ summary {
     <div class="workspace">
       <section class="panel" aria-labelledby="input-title">
         <h2 class="section-title" id="input-title">录入内容</h2>
+        <!-- 编辑队列卡片时复用录入区；取消或保存均恢复进入编辑前的草稿。 -->
+        <div id="edit-note" class="status warn edit-note" hidden>
+          <span id="edit-message" role="status"></span>
+          <button class="small" id="cancel-edit" type="button">取消修改</button>
+        </div>
         <div class="field">
           <label for="source">原文</label>
           <textarea id="source" placeholder="この店では手頃な価格でおいしい料理が楽しめる。" spellcheck="false"></textarea>
@@ -563,13 +557,16 @@ summary {
           <select id="occurrence"></select>
           <div class="hint">同一正确选项重复出现时，只替换所选位置。</div>
         </div>
-        <!-- 加入队列按钮也由 Ctrl+Alt+F1 触发；保留开关只影响加入后的清空行为。 -->
+        <!-- 录入/保存（Ctrl+Alt+F1）与清空（Ctrl+Alt+F2）共用按钮及快捷键提示；保留开关只影响录入后的清空行为。 -->
         <div class="actions">
           <span class="shortcut-wrap">
-            <button class="primary" id="add" type="button" aria-keyshortcuts="Control+Alt+F1" aria-describedby="add-shortcut" disabled>加入制卡队列</button>
+            <button class="primary" id="add" type="button" aria-keyshortcuts="Control+Alt+F1" aria-describedby="add-shortcut" disabled>录入</button>
             <span class="shortcut-tooltip" id="add-shortcut" role="tooltip">快捷键：Ctrl + Alt + F1</span>
           </span>
-          <button id="reset" type="button">清空录入</button>
+          <span class="shortcut-wrap">
+            <button id="reset" type="button" aria-keyshortcuts="Control+Alt+F2" aria-describedby="reset-shortcut">清空</button>
+            <span class="shortcut-tooltip" id="reset-shortcut" role="tooltip">快捷键：Ctrl + Alt + F2</span>
+          </span>
           <label class="retain-switch" for="retain-inputs">
             <input id="retain-inputs" type="checkbox" role="switch" autocomplete="off">保留选项和解释
           </label>
@@ -700,7 +697,8 @@ const ui = {
   add: $('add'), reset: $('reset'), retain: $('retain-inputs'), question: $('question'),
   previewOptions: $('preview-options'), fields: $('fields'), queueList: $('queue-list'),
   count: $('count'), clearQueue: $('clear-queue'), exportAll: $('export-all'), toast: $('toast'),
-  queueStorageWarning: $('queue-storage-warning'),
+  queueStorageWarning: $('queue-storage-warning'), editNote: $('edit-note'),
+  editMessage: $('edit-message'), cancelEdit: $('cancel-edit'), inputTitle: $('input-title'),
 };
 
 // 创建普通 DOM 元素，用户文本默认通过 textContent 写入。
@@ -758,33 +756,53 @@ let selectedPosition = null;
 let previewKey = null;
 let fieldValues = [];
 let queueUnsaved = false;
+// 队列卡片数组本身是稳定身份：移动后预览与编辑仍绑定原卡片。
+// WeakMap 保存原始录入快照，不改变 11 字段数组或 TSV 格式。
+const queueDrafts = new WeakMap();
+const queueOpen = new Set();
+let editing = null;
+let beforeEdit = null;
+let editBaseline = null;
 const queue = loadQueue();
 let toastTimer;
 
-// 恢复队列：校验 JSON、数组长度以及每个字段的类型，避免损坏数据影响网页启动。
-// 读取失败时不自动覆盖存储；只有用户实际修改队列时才尝试重新保存。
+// 恢复队列：兼容 V3.0 及更早的纯字段数组；新版用版本化封装保存原始录入快照。
+// 旧队列只读迁移，第一次实际修改队列时才写入新格式，存储键保持不变。
+function validFields(fields) {
+  return Array.isArray(fields) && fields.length === FIELD_NAMES.length && fields.every(value => typeof value === 'string');
+}
+function validDraft(draft) {
+  return draft && typeof draft.source === 'string' && typeof draft.questionExplanation === 'string' &&
+    [draft.options, draft.explanations].every(values => Array.isArray(values) && values.length === MAX_OPTIONS && values.every(value => typeof value === 'string')) &&
+    Array.isArray(draft.ordered) && draft.ordered.length <= MAX_OPTIONS && draft.ordered.every(value => typeof value === 'string') &&
+    (draft.position === null || (Number.isInteger(draft.position) && draft.position >= 0));
+}
 function loadQueue() {
   try {
     const raw = localStorage.getItem(QUEUE_STORAGE_KEY);
     if (raw === null) return [];
     const saved = JSON.parse(raw);
-    if (!Array.isArray(saved) || !saved.every(item =>
-      Array.isArray(item) && item.length === FIELD_NAMES.length && item.every(value => typeof value === 'string'))) {
+    if (Array.isArray(saved) && saved.every(validFields)) return saved;
+    if (saved?.version !== 2 || !Array.isArray(saved.cards) || !saved.cards.every(record => validFields(record?.fields))) {
       throw new Error('Invalid saved queue');
     }
-    return saved;
+    return saved.cards.map(({ fields, draft }) => {
+      if (validDraft(draft)) queueDrafts.set(fields, draft);
+      return fields;
+    });
   } catch {
     setQueueStorageWarning('无法读取本地制卡队列。请检查浏览器存储权限或数据是否损坏。');
     return [];
   }
 }
 
-// 每次新增、移除或确认清空后立即同步，而不是等到关闭网页时再写入。
-// 空队列删除对应键；写入失败保留内存数据，并显示持续警告，提醒用户导出。
+// 每次新增、编辑、排序、移除或清空立即同步；导出仍只读取字段数组。
 function saveQueue() {
   try {
-    if (queue.length) localStorage.setItem(QUEUE_STORAGE_KEY, JSON.stringify(queue));
-    else localStorage.removeItem(QUEUE_STORAGE_KEY);
+    if (queue.length) {
+      const cards = queue.map(fields => ({ fields, draft: queueDrafts.get(fields) ?? null }));
+      localStorage.setItem(QUEUE_STORAGE_KEY, JSON.stringify({ version: 2, cards }));
+    } else localStorage.removeItem(QUEUE_STORAGE_KEY);
     queueUnsaved = false;
     setQueueStorageWarning('');
   } catch {
@@ -908,30 +926,162 @@ function renderPreview(optionCount) {
   ui.add.disabled = !card;
 }
 
-// 六、队列：根据当前数组更新数量、按钮可用性和列表，移除按钮通过 data-index 对应数组索引。
-// 队列修改的统一出口：先持久化，再更新界面。初始化恢复时只调用 renderQueue，避免覆盖读取失败的旧数据。
+// 六、队列：预览与编辑状态按卡片对象追踪，索引仅供当前界面事件定位。
 function commitQueueChange() {
   saveQueue();
   renderQueue();
 }
 
+function queueButton(label, action, index, title = label, disabled = false) {
+  const button = element('button', action === 'delete' ? 'small danger' : 'small', label);
+  button.type = 'button';
+  button.dataset.index = String(index);
+  button.dataset.action = action;
+  button.title = title;
+  button.setAttribute('aria-label', title);
+  button.disabled = disabled;
+  return button;
+}
+
+// 仅允许解释字段原有的换行、蓝色粗体。存储中的其他 HTML 不执行。
+function appendExplanation(container, html) {
+  const template = element('template');
+  template.innerHTML = html;
+  function appendChildren(parent, nodes) {
+    for (const node of nodes) {
+      if (node.nodeType === Node.TEXT_NODE) parent.append(document.createTextNode(node.textContent));
+      else if (node.nodeName === 'BR') parent.append(element('br'));
+      else if (node.nodeName === 'STRONG') {
+        const strong = element('strong');
+        strong.style.color = '#0000ff';
+        appendChildren(strong, node.childNodes);
+        parent.append(strong);
+      } else if (node.nodeType === Node.ELEMENT_NODE) appendChildren(parent, node.childNodes);
+    }
+  }
+  appendChildren(container, template.content.childNodes);
+}
+
+// 展开后展示与 Anki 导出一致的提问、实际选项、音源和解释；未使用的空选项不占空间。
+function queueDetails(item) {
+  const detail = element('div', 'queue-details');
+  const table = element('table', 'fields-table');
+  const body = element('tbody');
+  FIELD_NAMES.slice(0, EXPLANATION_FIELD + 1).forEach((name, index) => {
+    if (index >= 1 && index <= MAX_OPTIONS && !item[index]) return;
+    const row = element('tr');
+    const label = element('th', '', index === 1 ? `${name}（正确）` : name);
+    label.scope = 'row';
+    const value = element('td');
+    if (!item[index]) { value.className = 'empty'; value.textContent = '（空）'; }
+    else if (index === EXPLANATION_FIELD) appendExplanation(value, item[index]);
+    else value.textContent = item[index];
+    row.append(label, value);
+    body.append(row);
+  });
+  table.append(body);
+  detail.append(table);
+  return detail;
+}
+
 function renderQueue() {
   ui.count.textContent = `${queue.length} 张`;
   ui.exportAll.disabled = ui.clearQueue.disabled = !queue.length;
+  if (editing) ui.editMessage.textContent = `正在编辑第 ${queue.indexOf(editing) + 1} 张卡片。${queueDrafts.has(editing) ? '' : '旧版解释由最终字段还原，请检查分段。'}`;
   if (!queue.length) {
-    ui.queueList.replaceChildren(element('div', 'queue-empty', '尚未添加卡片。完成录入后点击「加入制卡队列」。'));
+    ui.queueList.replaceChildren(element('div', 'queue-empty', '尚未添加卡片。完成录入后点击「录入」。'));
     return;
   }
   ui.queueList.replaceChildren(...queue.map((item, index) => {
-    const row = element('div', 'queue-row');
+    const row = element('article', editing === item ? 'queue-row editing' : 'queue-row');
     const body = element('div', 'body');
-    body.append(element('div', 'q', `${index + 1}. ${item[0]}`), element('div', 'ans', `正确选项：${item[1]}`));
-    const remove = element('button', 'small danger', '移除');
-    remove.type = 'button';
-    remove.dataset.index = String(index);
-    row.append(body, remove);
+    body.append(element('div', 'q', item[0]), element('div', 'ans', `正确选项：${item[1]}`));
+    const tools = element('div', 'queue-tools');
+    const preview = queueButton(queueOpen.has(item) ? '收起' : '预览', 'preview', index);
+    preview.setAttribute('aria-expanded', String(queueOpen.has(item)));
+    tools.append(preview, queueButton('编辑', 'edit', index),
+      queueButton('↑', 'up', index, '上移', index === 0),
+      queueButton('↓', 'down', index, '下移', index === queue.length - 1),
+      queueButton('移除', 'delete', index));
+    row.append(element('div', 'queue-num', String(index + 1)), body, tools);
+    if (queueOpen.has(item)) row.append(queueDetails(item));
     return row;
   }));
+}
+
+// 录入快照包含原文、选项、逐项解释、题目解释、匹配位置与当前顺序；编辑不影响原草稿。
+function captureDraft() {
+  return {
+    source: ui.source.value, options: rows.map(row => row.input.value),
+    explanations: rows.map(row => row.explanation.value), questionExplanation: ui.questionExplanation.value,
+    ordered: [...ordered], position: selectedPosition,
+  };
+}
+function restoreDraft(draft) {
+  ui.source.value = draft.source;
+  ui.questionExplanation.value = draft.questionExplanation;
+  rows.forEach((row, index) => {
+    row.input.value = draft.options[index];
+    row.explanation.value = draft.explanations[index];
+  });
+  // 先恢复洗牌缓存和位置，再强制重新分析，使仅修改解释不改变选项排列。
+  const filled = draft.options.map(value => value.trim()).filter(Boolean);
+  orderKey = JSON.stringify([draft.source, filled]);
+  ordered = [...draft.ordered];
+  selectedPosition = draft.position;
+  analysisKey = null;
+  refresh();
+}
+
+// 旧版只保存合并解释 HTML，按当时的输出格式尽力还原；无法唯一确定的换行分段须人工核对。
+function decodeExplanation(html) {
+  const template = element('template');
+  template.innerHTML = html.replace(/<br\s*\/?\s*>/gi, '\n');
+  return template.content.textContent;
+}
+function legacyDraft(item) {
+  const options = item.slice(1, MAX_OPTIONS + 1);
+  const explanations = Array(MAX_OPTIONS).fill('');
+  const prefixes = options.map((value, i) => !value ? '' :
+    (i === 0 ? `<strong style="color:#0000ff">${escapeHTML(value)}</strong>` : escapeHTML(value)) + '：');
+  const segments = item[EXPLANATION_FIELD] ? item[EXPLANATION_FIELD].split('<br>') : [];
+  let current = -1;
+  const question = [];
+  for (const segment of segments) {
+    const next = prefixes.findIndex((prefix, i) => prefix && i > current && segment.startsWith(prefix));
+    if (next >= 0) {
+      current = next;
+      explanations[current] = decodeExplanation(segment.slice(prefixes[current].length));
+    } else if (current >= 0) explanations[current] += '\n' + decodeExplanation(segment);
+    else question.push(decodeExplanation(segment));
+  }
+  const source = item[FIELD_NAMES.indexOf('音源')];
+  const position = positions(source, options[0]).find(i => source.slice(0, i) + BLANK + source.slice(i + options[0].length) === item[0]) ?? null;
+  return { source, options, explanations, questionExplanation: question.join('\n'), ordered: options.filter(Boolean), position };
+}
+
+function syncEditMode() {
+  ui.editNote.hidden = !editing;
+  ui.add.textContent = editing ? '保存修改' : '录入';
+}
+function editCard(item) {
+  if (editing === item) { ui.source.focus(); return; }
+  if (editing && !confirm('放弃当前未保存的卡片修改？')) return;
+  if (!editing) beforeEdit = captureDraft();
+  editing = item;
+  restoreDraft(queueDrafts.get(item) ?? legacyDraft(item));
+  editBaseline = captureDraft();
+  syncEditMode();
+  renderQueue();
+  ui.inputTitle.scrollIntoView({ block: 'start' });
+  ui.source.focus({ preventScroll: true });
+}
+function finishEdit() {
+  const previous = beforeEdit;
+  editing = beforeEdit = editBaseline = null;
+  syncEditMode();
+  if (previous) restoreDraft(previous);
+  ui.source.focus({ preventScroll: true });
 }
 
 // 清空当前录入：若保留开关开启，只清空原文；否则清空全部。重置缓存并将焦点返回原文。
@@ -992,42 +1142,102 @@ ui.occurrence.addEventListener('change', () => {
 ui.reset.addEventListener('click', () => {
   if (!hasDraft() || confirm('清空当前录入？已加入队列的卡片不会受影响。')) reset();
 });
-// 加入有效卡片的快照，更新队列，再按开关状态清空录入。
+// 加入与保存共用校验后的卡片；编辑在原位置替换，而不是重复添加。
 ui.add.addEventListener('click', () => {
   if (!card) return;
-  queue.push(card);
+  const record = [...card];
+  const draft = captureDraft();
+  if (editing) {
+    const index = queue.indexOf(editing);
+    if (index < 0) return;
+    // 保留原有隐藏字段。旧解释在内容及选项顺序未改变时原样保留，避免重建造成损失。
+    const old = editing;
+    const sameExplanation = JSON.stringify([draft.options.map(value => value.trim()), draft.explanations.map(normalizeExplanation), normalizeExplanation(draft.questionExplanation), draft.ordered]) ===
+      JSON.stringify([editBaseline.options.map(value => value.trim()), editBaseline.explanations.map(normalizeExplanation), normalizeExplanation(editBaseline.questionExplanation), editBaseline.ordered]);
+    if (sameExplanation) record[EXPLANATION_FIELD] = old[EXPLANATION_FIELD];
+    record.splice(EXPLANATION_FIELD + 1, 3, ...old.slice(EXPLANATION_FIELD + 1));
+    if (queueOpen.delete(old)) queueOpen.add(record);
+    // 旧卡片若保留未经修改的合并解释，不假定已获得无歧义的原始解释快照。
+    if (queueDrafts.has(old) || !sameExplanation) queueDrafts.set(record, draft);
+    queue[index] = record;
+    finishEdit();
+    commitQueueChange();
+    toast('已保存卡片修改');
+    return;
+  }
+  queueDrafts.set(record, draft);
+  queue.push(record);
   commitQueueChange();
   const retain = ui.retain.checked;
   reset(retain);
   toast(retain ? '已加入制卡队列 · 已保留选项和解释' : '已加入制卡队列');
 });
-// 快捷键：Ctrl+Alt+F1，禁止重复按键和输入法组合状态触发，复用加入按钮事件。
+ui.cancelEdit.addEventListener('click', () => {
+  if (!editing) return;
+  finishEdit();
+  renderQueue();
+});
+// 快捷键：F1 录入或保存修改，F2 清空当前录入。复用按钮事件，保留原有校验和清空确认。
+// 只响应 Ctrl+Alt 组合，避免长按重复触发或打断输入法组合文字。
 document.addEventListener('keydown', event => {
-  if (event.key !== 'F1' || !event.ctrlKey || !event.altKey || event.shiftKey || event.metaKey || event.isComposing) return;
+  if (!event.ctrlKey || !event.altKey || event.shiftKey || event.metaKey || event.isComposing) return;
+  const target = event.key === 'F1' ? ui.add : event.key === 'F2' ? ui.reset : null;
+  if (!target) return;
   event.preventDefault();
-  if (!event.repeat && !ui.add.disabled) ui.add.click();
+  if (!event.repeat && !target.disabled) target.click();
 });
-// 使用事件委托移除卡片，不必为每个动态按钮单独注册监听器。
+// 队列事件委托：预览不写存储；编辑、排序、移除、清空统一持久化。
 ui.queueList.addEventListener('click', event => {
-  const button = event.target.closest('button[data-index]');
-  if (!button) return;
+  const button = event.target.closest('button[data-index][data-action]');
+  if (!button || button.disabled) return;
   const index = Number(button.dataset.index);
-  // 防止异常索引误删其他卡片。
   if (!Number.isInteger(index) || index < 0 || index >= queue.length) return;
-  queue.splice(index, 1);
-  commitQueueChange();
+  const item = queue[index];
+  const action = button.dataset.action;
+  if (action === 'preview') {
+    if (queueOpen.has(item)) queueOpen.delete(item); else queueOpen.add(item);
+    renderQueue();
+  } else if (action === 'edit') {
+    editCard(item);
+    return;
+  } else if (action === 'up' || action === 'down') {
+    const next = index + (action === 'up' ? -1 : 1);
+    if (next < 0 || next >= queue.length) return;
+    [queue[index], queue[next]] = [queue[next], queue[index]];
+    commitQueueChange();
+    // 重绘后焦点跟随卡片；到达边界时焦点落到反方向按钮。
+    const row = ui.queueList.children[next];
+    const target = row.querySelector(`[data-action="${action}"]`);
+    (target.disabled ? row.querySelector(`[data-action="${action === 'up' ? 'down' : 'up'}"]`) : target).focus({ preventScroll: true });
+    return;
+  } else if (action === 'delete') {
+    if (editing === item) {
+      if (!confirm('移除正在编辑的卡片，并放弃未保存的修改？')) return;
+      finishEdit();
+    }
+    queueOpen.delete(item);
+    queue.splice(index, 1);
+    commitQueueChange();
+    return;
+  }
+  ui.queueList.children[index]?.querySelector('[data-action="preview"]')?.focus({ preventScroll: true });
 });
-// 清空整个队列前要求确认；批量导出只包含已经加入的卡片。
+// 清空队列会结束编辑并恢复原草稿；批量导出要求先保存或取消编辑。
 ui.clearQueue.addEventListener('click', () => {
-  if (queue.length && confirm(`清空全部 ${queue.length} 张队列卡片？`)) {
+  if (queue.length && confirm(`清空全部 ${queue.length} 张队列卡片？${editing ? '正在编辑的修改也将放弃。' : ''}`)) {
+    if (editing) finishEdit();
+    queueOpen.clear();
     queue.length = 0;
     commitQueueChange();
   }
 });
-ui.exportAll.addEventListener('click', () => { if (queue.length) download(queue); });
+ui.exportAll.addEventListener('click', () => {
+  if (editing) { toast('请先保存或取消当前卡片修改，再导出。'); ui.source.focus(); return; }
+  if (queue.length) download(queue);
+});
 // 页面离开保护：已成功保存的队列无需阻止离开；仅在有未保存的队列修改或录入草稿时提醒。
 window.addEventListener('beforeunload', event => {
-  if (queueUnsaved || hasDraft()) {
+  if (queueUnsaved || editing || hasDraft()) {
     event.preventDefault();
     event.returnValue = '';
   }
