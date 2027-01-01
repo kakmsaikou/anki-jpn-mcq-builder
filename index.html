@@ -1,61 +1,854 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Anki 选择题制卡工作台 V1.6</title>
-<style>
-:root{color-scheme:light;--bg:#f2f6f4;--panel:#fff;--ink:#182e28;--muted:#62756d;--line:#dbe5df;--accent:#246b55;--accent-dark:#195540;--soft:#e9f5ee;--warn:#976020;--warn-bg:#fff6e7;--error:#a43737;--error-bg:#fff0f0;--shadow:0 8px 32px #203f2e08}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 system-ui,-apple-system,"Segoe UI","Noto Sans SC","Noto Sans JP",sans-serif}button,input,textarea,select{font:inherit}button{cursor:pointer;border:1px solid var(--line);border-radius:9px;background:white;color:var(--ink);padding:9px 14px;font-weight:650;transition:background .15s,border-color .15s}button:hover:not(:disabled){background:#f1f7f3;border-color:#a4bfb0}button:disabled{opacity:.45;cursor:not-allowed}button.primary{background:var(--accent);color:white;border-color:var(--accent)}button.primary:hover:not(:disabled){background:var(--accent-dark)}button.danger{color:var(--error)}button.small{font-size:13px;padding:6px 10px}button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #81b9a4;outline-offset:2px}header{background:var(--panel);border-bottom:1px solid var(--line)}.head{max-width:1200px;margin:auto;padding:16px 28px;display:flex;align-items:center;gap:12px}h1{font-size:25px;margin:3px 0 2px;letter-spacing:-.6px}h2{font-size:18px;margin:0}p{margin:0}.sub,.hint{font-size:13px;color:var(--muted)}main{max-width:1200px;margin:0 auto;padding:24px 28px 40px}.workspace{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:start}.panel{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:22px;box-shadow:var(--shadow)}.section-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px}.step{font-size:12px;color:var(--accent);font-weight:750;margin-right:7px}.field{margin-bottom:15px}label,.label{display:block;font-weight:650;font-size:13px;margin-bottom:6px}textarea,input,select{width:100%;border:1px solid #ccdcd2;border-radius:8px;padding:10px 12px;color:var(--ink);background:#fff;min-width:0}textarea{resize:vertical;min-height:86px}#source{min-height:105px;font-size:17px;line-height:1.7}#question-explanation{min-height:70px;font-size:14px}.options{display:grid;gap:9px;margin:9px 0 15px}.option-input{display:grid;grid-template-columns:30px minmax(0,1fr) minmax(0,1.2fr);align-items:center;gap:8px}.option-input label{margin:0;color:var(--muted);text-align:center}.option-input input{font-size:16px}.option-input .option-explanation{font-size:14px}.option-input.match input.option-value{border-color:#58a280;background:#f1faf4}.option-input.match label{color:var(--accent);font-weight:800}.option-input.ambiguous input.option-value{border-color:#d3a159;background:#fffbf1}.status{padding:11px 13px;border-radius:9px;background:#f3f6f4;color:var(--muted);font-size:13px;overflow-wrap:anywhere;margin-bottom:12px}.status.success{background:var(--soft);color:var(--accent-dark)}.status.warn{background:var(--warn-bg);color:var(--warn)}.status.error{background:var(--error-bg);color:var(--error)}.actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.actions>*{flex-shrink:0}details{margin:16px 0;border-top:1px solid var(--line);padding-top:13px}summary{cursor:pointer;color:var(--muted);font-weight:650;font-size:13px}.question{background:#f5f8f6;border:1px solid var(--line);padding:16px;border-radius:10px;min-height:80px;font-size:18px;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere}.preview-options{display:grid;gap:8px;margin:12px 0 18px}.choice{display:flex;gap:12px;align-items:center;border:1px solid var(--line);padding:9px 12px;border-radius:8px;min-height:44px;white-space:pre-wrap;overflow-wrap:anywhere}.choice.correct{background:var(--soft);border-color:#b2d8c3}.choice .num{width:23px;flex:none;color:var(--muted);font-weight:750}.choice .value{flex:1;min-width:0}.choice .tag{color:var(--accent-dark);font-size:11px;flex:none}.fields-table{width:100%;border-collapse:collapse;font-size:13px;table-layout:fixed;margin:10px 0}.fields-table th,.fields-table td{border-bottom:1px solid var(--line);padding:8px 5px;text-align:left;vertical-align:top;white-space:pre-wrap;overflow-wrap:anywhere}.fields-table th{width:86px;color:var(--muted);font-weight:600}.empty{color:#8b9992}.queue{margin-top:20px}.queue-list{display:grid;gap:8px;margin:12px 0}.queue-row{border:1px solid var(--line);border-radius:10px;padding:11px 13px;display:flex;gap:12px;align-items:center}.queue-row .body{flex:1;min-width:0}.queue-row .q{font-size:15px;white-space:pre-wrap;overflow-wrap:anywhere}.queue-row .ans{font-size:12px;color:var(--accent);margin-top:3px}.queue-empty{color:var(--muted);padding:18px;border:1px dashed var(--line);border-radius:9px;text-align:center;font-size:13px}.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#203d32;color:white;border-radius:9px;padding:10px 18px;z-index:5;max-width:90vw;box-shadow:0 6px 24px #0002}.hidden,[hidden]{display:none!important}@media(max-width:820px){.workspace{grid-template-columns:1fr}.head,main{padding-left:16px;padding-right:16px}.panel{padding:17px}.section-head{flex-wrap:wrap}.queue-row{flex-wrap:wrap}.queue-row .body{flex-basis:100%}}@media(max-width:420px){.option-input{grid-template-columns:20px minmax(0,1fr) minmax(0,1.1fr);gap:6px}.option-input input{padding:9px 7px;font-size:14px}.option-input .option-explanation{font-size:13px}}@media(prefers-reduced-motion:reduce){*{transition:none!important}}
-.retain-switch{display:inline-flex;align-items:center;gap:8px;margin:0 0 0 auto;cursor:pointer;user-select:none;color:var(--muted);font-size:13px}.retain-switch input{appearance:none;width:36px;height:21px;flex:none;border:1px solid #bccdc3;border-radius:20px;background:#dce5df;margin:0;padding:0;position:relative;cursor:pointer;transition:background .15s,border-color .15s}.retain-switch input::before{content:"";position:absolute;top:2px;left:2px;width:15px;height:15px;background:#fff;border-radius:50%;box-shadow:0 1px 3px #0002;transition:transform .15s}.retain-switch input:checked{background:var(--accent);border-color:var(--accent)}.retain-switch input:checked::before{transform:translateX(15px)}.retain-switch:has(input:checked){color:var(--accent-dark)}
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Anki 选择题制卡工作台 V1.8</title>
+  <style>
+:root {
+  color-scheme: light;
+  --bg: #f2f6f4;
+  --panel: #fff;
+  --ink: #182e28;
+  --muted: #62756d;
+  --line: #dbe5df;
+  --accent: #246b55;
+  --accent-dark: #195540;
+  --soft: #e9f5ee;
+  --warn: #976020;
+  --warn-bg: #fff6e7;
+  --error: #a43737;
+  --error-bg: #fff0f0;
+  --shadow: 0 8px 32px #203f2e08;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 15px/1.55 system-ui,-apple-system,"Segoe UI","Noto Sans SC","Noto Sans JP",sans-serif;
+}
+button,input,textarea,select {
+  font: inherit;
+}
+button {
+  cursor: pointer;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: white;
+  color: var(--ink);
+  padding: 9px 14px;
+  font-weight: 650;
+  transition: background .15s,border-color .15s;
+}
+button:hover:not(:disabled) {
+  background: #f1f7f3;
+  border-color: #a4bfb0;
+}
+button:disabled {
+  opacity: .45;
+  cursor: not-allowed;
+}
+button.primary {
+  background: var(--accent);
+  color: white;
+  border-color: var(--accent);
+}
+button.primary:hover:not(:disabled) {
+  background: var(--accent-dark);
+}
+button.danger {
+  color: var(--error);
+}
+button.small {
+  font-size: 13px;
+  padding: 6px 10px;
+}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible,summary:focus-visible {
+  outline: 3px solid #81b9a4;
+  outline-offset: 2px;
+}
+header {
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+}
+.head {
+  max-width: 1200px;
+  margin: auto;
+  padding: 16px 28px;
+}
+h1 {
+  font-size: 25px;
+  margin: 3px 0 2px;
+  letter-spacing: -.6px;
+}
+h2 {
+  font-size: 18px;
+  margin: 0;
+}
+p {
+  margin: 0;
+}
+.sub,.hint {
+  font-size: 13px;
+  color: var(--muted);
+}
+main {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 24px 28px 40px;
+}
+.workspace {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) minmax(0,1fr);
+  gap: 20px;
+  align-items: start;
+}
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 15px;
+  padding: 22px;
+  box-shadow: var(--shadow);
+}
+.section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+.step {
+  font-size: 12px;
+  color: var(--accent);
+  font-weight: 750;
+  margin-right: 7px;
+}
+.field {
+  margin-bottom: 15px;
+}
+label,.label {
+  display: block;
+  font-weight: 650;
+  font-size: 13px;
+  margin-bottom: 6px;
+}
+textarea,input,select {
+  width: 100%;
+  border: 1px solid #ccdcd2;
+  border-radius: 8px;
+  padding: 10px 12px;
+  color: var(--ink);
+  background: #fff;
+  min-width: 0;
+}
+textarea {
+  resize: vertical;
+}
+#source {
+  min-height: 105px;
+  font-size: 17px;
+  line-height: 1.7;
+}
+#question-explanation {
+  min-height: 70px;
+  font-size: 14px;
+}
+.options {
+  display: grid;
+  gap: 9px;
+  margin: 9px 0 15px;
+}
+.option-input {
+  display: grid;
+  grid-template-columns: 30px minmax(0,1fr) minmax(0,1.2fr);
+  align-items: center;
+  gap: 8px;
+}
+.option-input label {
+  margin: 0;
+  color: var(--muted);
+  text-align: center;
+}
+.option-input input {
+  font-size: 16px;
+}
+.option-input .option-explanation {
+  font-size: 14px;
+}
+.option-input.match input.option-value {
+  border-color: #58a280;
+  background: #f1faf4;
+}
+.option-input.match label {
+  color: var(--accent);
+  font-weight: 800;
+}
+.option-input.ambiguous input.option-value {
+  border-color: #d3a159;
+  background: #fffbf1;
+}
+.status {
+  padding: 11px 13px;
+  border-radius: 9px;
+  background: #f3f6f4;
+  color: var(--muted);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+  margin-bottom: 12px;
+}
+.status.success {
+  background: var(--soft);
+  color: var(--accent-dark);
+}
+.status.warn {
+  background: var(--warn-bg);
+  color: var(--warn);
+}
+.status.error {
+  background: var(--error-bg);
+  color: var(--error);
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.actions>* {
+  flex-shrink: 0;
+}
+details {
+  margin: 16px 0;
+  border-top: 1px solid var(--line);
+  padding-top: 13px;
+}
+summary {
+  cursor: pointer;
+  color: var(--muted);
+  font-weight: 650;
+  font-size: 13px;
+}
+.question {
+  background: #f5f8f6;
+  border: 1px solid var(--line);
+  padding: 16px;
+  border-radius: 10px;
+  min-height: 80px;
+  font-size: 18px;
+  line-height: 1.7;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.preview-options {
+  display: grid;
+  gap: 8px;
+  margin: 12px 0 18px;
+}
+.choice {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  border: 1px solid var(--line);
+  padding: 9px 12px;
+  border-radius: 8px;
+  min-height: 44px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.choice.correct {
+  background: var(--soft);
+  border-color: #b2d8c3;
+}
+.choice .num {
+  width: 23px;
+  flex: none;
+  color: var(--muted);
+  font-weight: 750;
+}
+.choice .value {
+  flex: 1;
+  min-width: 0;
+}
+.choice .tag {
+  color: var(--accent-dark);
+  font-size: 11px;
+  flex: none;
+}
+.fields-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  table-layout: fixed;
+  margin: 10px 0;
+}
+.fields-table th,.fields-table td {
+  border-bottom: 1px solid var(--line);
+  padding: 8px 5px;
+  text-align: left;
+  vertical-align: top;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.fields-table th {
+  width: 86px;
+  color: var(--muted);
+  font-weight: 600;
+}
+.empty {
+  color: #8b9992;
+}
+.queue {
+  margin-top: 20px;
+}
+.queue-list {
+  display: grid;
+  gap: 8px;
+  margin: 12px 0;
+}
+.queue-row {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 11px 13px;
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+.queue-row .body {
+  flex: 1;
+  min-width: 0;
+}
+.queue-row .q {
+  font-size: 15px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.queue-row .ans {
+  font-size: 12px;
+  color: var(--accent);
+  margin-top: 3px;
+}
+.queue-empty {
+  color: var(--muted);
+  padding: 18px;
+  border: 1px dashed var(--line);
+  border-radius: 9px;
+  text-align: center;
+  font-size: 13px;
+}
+.toast {
+  position: fixed;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #203d32;
+  color: white;
+  border-radius: 9px;
+  padding: 10px 18px;
+  z-index: 5;
+  max-width: 90vw;
+  box-shadow: 0 6px 24px #0002;
+}
+[hidden] {
+  display: none !important;
+}
+@media(max-width:820px) {
+  .workspace {
+    grid-template-columns: 1fr;
+  }
+  .head,main {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+  .panel {
+    padding: 17px;
+  }
+  .section-head {
+    flex-wrap: wrap;
+  }
+  .queue-row {
+    flex-wrap: wrap;
+  }
+  .queue-row .body {
+    flex-basis: 100%;
+  }
+}
+@media(max-width:420px) {
+  .option-input {
+    grid-template-columns: 20px minmax(0,1fr) minmax(0,1.1fr);
+    gap: 6px;
+  }
+  .option-input input {
+    padding: 9px 7px;
+    font-size: 14px;
+  }
+  .option-input .option-explanation {
+    font-size: 13px;
+  }
+}
+@media(prefers-reduced-motion:reduce) {
+  * {
+    transition: none !important;
+  }
+}
+.retain-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 0 auto;
+  cursor: pointer;
+  user-select: none;
+  color: var(--muted);
+  font-size: 13px;
+}
+.retain-switch input {
+  appearance: none;
+  width: 36px;
+  height: 21px;
+  flex: none;
+  border: 1px solid #bccdc3;
+  border-radius: 20px;
+  background: #dce5df;
+  margin: 0;
+  padding: 0;
+  position: relative;
+  cursor: pointer;
+  transition: background .15s,border-color .15s;
+}
+.retain-switch input::before {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 15px;
+  height: 15px;
+  background: #fff;
+  border-radius: 50%;
+  box-shadow: 0 1px 3px #0002;
+  transition: transform .15s;
+}
+.retain-switch input:checked {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+.retain-switch input:checked::before {
+  transform: translateX(15px);
+}
+.retain-switch:has(input:checked) {
+  color: var(--accent-dark);
+}
 </style>
+  
 </head>
 <body>
-<header><div class="head"><div><h1>Anki 选择题制卡工作台 <span class="sub">V1.6</span></h1></div></div></header>
-<main>
-<div class="workspace">
-<section class="panel" aria-labelledby="input-title"><div class="section-head"><h2 id="input-title"><span class="step">01</span>录入内容</h2></div>
-<div class="field"><label for="source">原文</label><textarea id="source" placeholder="この店では手頃な価格でおいしい料理が楽しめる。" spellcheck="false"></textarea></div>
-<div class="options" id="options"></div>
-<div class="field"><label for="question-explanation">题目解释</label><textarea id="question-explanation" placeholder="题目解释（选填）" spellcheck="false"></textarea></div>
-<div id="status" class="status" role="status" aria-live="polite">请输入完整文字和至少两个选项。</div>
-<div id="occurrence-wrap" class="field" hidden><label for="occurrence">请选择挖空位置</label><select id="occurrence"></select><div class="hint">同一正确选项重复出现时，只替换所选位置。</div></div>
-<div class="actions"><button class="primary" id="add" type="button" disabled>加入制卡队列</button><button id="reset" type="button">清空录入</button><label class="retain-switch" for="retain-inputs"><input id="retain-inputs" type="checkbox" role="switch" autocomplete="off">保留选项和解释</label></div>
-</section>
-<section class="panel" aria-labelledby="preview-title"><div class="section-head"><h2 id="preview-title"><span class="step">02</span>卡片预览</h2></div>
-<div class="label">提问</div><div class="question empty" id="question">生成后的挖空题将在这里显示。</div><div class="preview-options" id="preview-options"></div>
-<div class="actions"><button id="copy" type="button" disabled>复制本卡 TSV</button><button id="export-one" type="button" disabled>导出本卡</button></div>
-<details><summary>查看制卡字段</summary><table class="fields-table"><tbody id="fields"></tbody></table></details><p class="hint">正确选项固定在「选项1」；其余已输入选项随机分配，未使用的字段留空。若希望复习时显示顺序随机，需由 Anki 卡片模板另外实现。</p></section>
-</div>
-<section class="panel queue" aria-labelledby="queue-title"><div class="section-head"><h2 id="queue-title"><span class="step">03</span>制卡队列 <span id="count" class="sub">0 张</span></h2><div class="actions"><button class="small danger" id="clear-queue" disabled>清空队列</button><button class="primary" id="export-all" disabled>导出全部 TSV</button></div></div><div id="queue-list" class="queue-list"><div class="queue-empty">尚未添加卡片。完成录入后点击「加入制卡队列」。</div></div></section>
-</main><div id="toast" class="toast" role="status" hidden></div>
+  <header>
+    <div class="head">
+      <h1>Anki 选择题制卡工作台 <span class="sub">V1.8</span></h1>
+    </div>
+  </header>
+  <main>
+    <noscript>请启用 JavaScript 以使用制卡功能。</noscript>
+    <div class="workspace">
+      <section class="panel" aria-labelledby="input-title">
+        <div class="section-head">
+          <h2 id="input-title"><span class="step">01</span>录入内容</h2>
+        </div>
+        <div class="field">
+          <label for="source">原文</label>
+          <textarea id="source" placeholder="この店では手頃な価格でおいしい料理が楽しめる。" spellcheck="false"></textarea>
+        </div>
+        <div class="options" id="options"></div>
+        <div class="field">
+          <label for="question-explanation">题目解释</label>
+          <textarea id="question-explanation" placeholder="题目解释（选填）" spellcheck="false"></textarea>
+        </div>
+        <div id="status" class="status" role="status"></div>
+        <div id="occurrence-wrap" class="field" hidden>
+          <label for="occurrence">请选择挖空位置</label>
+          <select id="occurrence"></select>
+          <div class="hint">同一正确选项重复出现时，只替换所选位置。</div>
+        </div>
+        <div class="actions">
+          <button class="primary" id="add" type="button" disabled>加入制卡队列</button>
+          <button id="reset" type="button">清空录入</button>
+          <label class="retain-switch" for="retain-inputs">
+            <input id="retain-inputs" type="checkbox" role="switch" autocomplete="off">保留选项和解释
+          </label>
+        </div>
+      </section>
+      <section class="panel" aria-labelledby="preview-title">
+        <div class="section-head">
+          <h2 id="preview-title"><span class="step">02</span>卡片预览</h2>
+        </div>
+        <div class="label">提问</div>
+        <div class="question empty" id="question"></div>
+        <div class="preview-options" id="preview-options"></div>
+        <details>
+          <summary>查看制卡字段</summary>
+          <table class="fields-table"><tbody id="fields"></tbody></table>
+        </details>
+        <p class="hint">正确选项固定在「选项1」；其余已输入选项随机分配，未使用的字段留空。若希望复习时显示顺序随机，需由 Anki 卡片模板另外实现。</p>
+      </section>
+    </div>
+    <section class="panel queue" aria-labelledby="queue-title">
+      <div class="section-head">
+        <h2 id="queue-title"><span class="step">03</span>制卡队列 <span id="count" class="sub">0 张</span></h2>
+        <div class="actions">
+          <button class="small danger" id="clear-queue" type="button" disabled>清空队列</button>
+          <button class="primary" id="export-all" type="button" disabled>导出全部 TSV</button>
+        </div>
+      </div>
+      <div id="queue-list" class="queue-list"></div>
+    </section>
+  </main>
+  <div id="toast" class="toast" role="status" hidden></div>
 <script>
 'use strict';
-const FIELD_NAMES=['提问','选项1','选项2','选项3','选项4','选项5','音源','解释','提问类型','答案','音频'];
-const BLANK=' ______ ';
-function positions(text,part){const out=[];if(!part)return out;let from=0;while(from<=text.length-part.length){const index=text.indexOf(part,from);if(index===-1)break;out.push(index);from=index+1;}return out;}
-function analyze(source,rawOptions){const entries=rawOptions.map((x,index)=>({value:x.trim(),index})).filter(x=>x.value);const options=entries.map(x=>x.value);if(!source.trim()||options.length<2)return {kind:'incomplete',options,matches:[]};if(new Set(options).size!==options.length)return {kind:'duplicate',options,matches:[]};const matches=entries.map((entry,optionIndex)=>({...entry,optionIndex,positions:positions(source,entry.value)})).filter(m=>m.positions.length);return {kind:matches.length===1?'unique':matches.length?'multiple':'none',options,matches};}
-function shuffled(items,rng=Math.random){const a=items.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
-function normalizeExplanation(value){const text=String(value??'').trim();return !text||/[。.!！?？]$/u.test(text)?text:text+'。';}
-function makeCard(source,analysis,position,distractors,explanations=new Map(),questionExplanation=''){if(analysis.kind!=='unique')throw Error('Not uniquely matched');const m=analysis.matches[0];if(!m.positions.includes(position))throw Error('Invalid blank position');const others=distractors||shuffled(analysis.options.filter((_,i)=>i!==m.optionIndex));const ordered=[m.value,...Array.from({length:4},(_,i)=>others[i]??'')];const explanation=[normalizeExplanation(questionExplanation),...ordered.filter(value=>value&&explanations.get(value)?.trim()).map(value=>value+'：'+normalizeExplanation(explanations.get(value)))].filter(Boolean).join('\n');return [source.slice(0,position)+BLANK+source.slice(position+m.value.length),...ordered,source,explanation,'','',''];}
-function tsvCell(value){const s=String(value??'');return /[\t\r\n"]/.test(s)||s.startsWith('#')?'"'+s.replace(/"/g,'""')+'"':s;}
-function toTSV(cards){return cards.map(card=>card.map(tsvCell).join('\t')).join('\n')+'\n';}
-const $=id=>document.getElementById(id);const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
-const source=$('source'), questionExplanation=$('question-explanation'), optionInputs=[],explanationInputs=[],optionRows=[];
-for(let i=0;i<5;i++){const row=el('div','option-input');const label=el('label','',String(i+1).padStart(2,'0'));label.htmlFor='option-'+i;const input=el('input','option-value');input.id='option-'+i;input.type='text';input.placeholder='候选选项 '+(i+1);input.autocomplete='off';input.spellcheck=false;const explanation=el('input','option-explanation');explanation.id='explanation-'+i;explanation.type='text';explanation.placeholder='选项解释';explanation.setAttribute('aria-label','候选选项 '+(i+1)+' 的解释（选填）');explanation.autocomplete='off';explanation.spellcheck=false;row.hidden=i>0;row.append(label,input,explanation);$('options').append(row);optionInputs.push(input);explanationInputs.push(explanation);optionRows.push(row);}
-let card=null, currentAnalysis=null, distractors=null, signature=null, selectedPosition=null, queue=[], nextId=1, toastTimer;
-function setStatus(kind,message){$('status').className='status '+kind;$('status').textContent=message;}
-function refresh(){const raw=optionInputs.map(n=>n.value);const lastFilled=raw.reduce((last,value,i)=>value.trim()?i:last,-1);const lastExplained=explanationInputs.reduce((last,input,i)=>input.value.trim()?i:last,-1);optionRows.forEach((row,i)=>{row.hidden=i>Math.max(lastFilled+1,lastExplained);});const a=analyze(source.value,raw);currentAnalysis=a;const newSig=JSON.stringify([source.value,a.options]);if(newSig!==signature){signature=newSig;selectedPosition=null;distractors=null;}
-optionRows.forEach((row,i)=>{row.classList.toggle('match',a.kind==='unique'&&a.matches[0].index===i);row.classList.toggle('ambiguous',a.kind==='multiple'&&a.matches.some(m=>m.index===i));});$('occurrence-wrap').hidden=true;card=null;
-if(a.kind==='incomplete')setStatus('','请输入完整文字及至少两个不同选项。');else if(a.kind==='duplicate')setStatus('error','已输入的选项必须互不相同，请修改重复的选项。');else if(a.kind==='none')setStatus('error','没有任何选项与原文完全匹配，请核对文字或活用形式。');else if(a.kind==='multiple')setStatus('warn','检测到多个匹配项：'+a.matches.map(m=>'「'+m.value+'」').join('、')+'。请修改选项或原文，使匹配项唯一。');else{const m=a.matches[0];if(m.positions.length===1)selectedPosition=m.positions[0];else{const select=$('occurrence');$('occurrence-wrap').hidden=false;select.replaceChildren();const placeholder=el('option','','请选择出现位置');placeholder.value='';select.append(placeholder);m.positions.forEach((p,i)=>{const before=source.value.slice(Math.max(0,p-12),p);const after=source.value.slice(p+m.value.length,p+m.value.length+12);const opt=el('option','',`第 ${i+1} 处：${before}【${m.value}】${after}`);opt.value=String(p);select.append(opt);});select.value=selectedPosition===null?'':String(selectedPosition);}
-if(selectedPosition===null)setStatus('warn','唯一匹配项为「'+m.value+'」，但原文中出现多次，请指定挖空位置。');else{if(!distractors){const pool=a.options.filter((_,i)=>i!==m.optionIndex);distractors=shuffled(pool);}const explanations=new Map(raw.map((value,i)=>[value.trim(),explanationInputs[i].value]));card=makeCard(source.value,a,selectedPosition,distractors,explanations,questionExplanation.value);setStatus('success','唯一匹配：'+m.value+' · 已自动挖空并生成卡片');}}
-renderPreview();}
-function renderPreview(){const q=$('question');q.textContent=card?card[0]:'生成后的挖空题将在这里显示。';q.classList.toggle('empty',!card);const list=$('preview-options');list.replaceChildren();for(let i=1;i<=(card?5:Math.max(2,optionInputs.filter(x=>x.value.trim()).length));i++){if(card&&!card[i])continue;const choice=el('div','choice'+(card&&i===1?' correct':''));choice.append(el('span','num',String(i)),el('span','value'+(card?'':' empty'),card?card[i]:'—'));if(card&&i===1)choice.append(el('span','tag','正确选项'));list.append(choice);}const tbody=$('fields');tbody.replaceChildren();FIELD_NAMES.slice(0,8).forEach((name,i)=>{const tr=el('tr');const th=el('th','',name);th.scope='row';const td=el('td',card&&card[i]?'':'empty',card&&card[i]?card[i]:'（空）');tr.append(th,td);tbody.append(tr);});for(const id of ['add','copy','export-one'])$(id).disabled=!card;}
-function renderQueue(){const list=$('queue-list');list.replaceChildren();$('count').textContent=queue.length+' 张';$('export-all').disabled=$('clear-queue').disabled=!queue.length;if(!queue.length){list.append(el('div','queue-empty','尚未添加卡片。完成录入后点击「加入制卡队列」。'));return;}queue.forEach((item,i)=>{const row=el('div','queue-row');const body=el('div','body');body.append(el('div','q',`${i+1}. ${item.card[0]}`),el('div','ans','正确选项：'+item.card[1]));const remove=el('button','small danger','移除');remove.type='button';remove.addEventListener('click',()=>{queue=queue.filter(x=>x.id!==item.id);renderQueue();});row.append(body,remove);list.append(row);});}
-function reset({retainInputs=false}={}){source.value='';if(!retainInputs){questionExplanation.value='';[...optionInputs,...explanationInputs].forEach(x=>x.value='');}signature=null;selectedPosition=null;distractors=null;refresh();source.focus();}
-function hasDraft(){return [source,questionExplanation,...optionInputs,...explanationInputs].some(x=>x.value.length>0);}
-function toast(message){clearTimeout(toastTimer);$('toast').textContent=message;$('toast').hidden=false;toastTimer=setTimeout(()=>{$('toast').hidden=true;},2800);}
-function download(cards){const blob=new Blob([toTSV(cards)],{type:'text/tab-separated-values;charset=utf-8'});const url=URL.createObjectURL(blob);const a=el('a');const date=new Date();const stamp=[date.getFullYear(),String(date.getMonth()+1).padStart(2,'0'),String(date.getDate()).padStart(2,'0')].join('');a.href=url;a.download=`anki_mc_${stamp}_${cards.length}cards.tsv`;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);}
-async function copyTSV(){if(!card)return;const content=toTSV([card]);try{if(navigator.clipboard&&navigator.clipboard.writeText){await navigator.clipboard.writeText(content);}else{throw Error('Clipboard unavailable');}}catch{const ta=el('textarea');ta.value=content;ta.style.position='fixed';ta.style.left='-9999px';document.body.append(ta);ta.select();let ok=false;try{ok=document.execCommand('copy');}catch{}ta.remove();if(!ok){toast('浏览器未允许复制，请使用导出本卡。');return;}}toast('已复制本卡 TSV');}
-[source,questionExplanation,...optionInputs,...explanationInputs].forEach(input=>input.addEventListener('input',refresh));[questionExplanation,...explanationInputs].forEach(input=>input.addEventListener('blur',()=>{const normalized=normalizeExplanation(input.value);if(input.value!==normalized){input.value=normalized;refresh();}}));$('occurrence').addEventListener('change',e=>{selectedPosition=e.target.value===''?null:Number(e.target.value);refresh();});$('reset').addEventListener('click',()=>{if(!hasDraft()||confirm('清空当前录入？已加入队列的卡片不会受影响。'))reset();});$('add').addEventListener('click',()=>{if(!card)return;queue.push({id:nextId++,card:card.slice()});renderQueue();const retainInputs=$('retain-inputs').checked;reset({retainInputs});toast(retainInputs?'已加入制卡队列 · 已保留选项和解释':'已加入制卡队列');});$('clear-queue').addEventListener('click',()=>{if(queue.length&&confirm('清空全部 '+queue.length+' 张队列卡片？')){queue=[];renderQueue();}});$('export-one').addEventListener('click',()=>{if(card)download([card]);});$('export-all').addEventListener('click',()=>{if(queue.length)download(queue.map(x=>x.card));});$('copy').addEventListener('click',copyTSV);
-window.addEventListener('beforeunload',e=>{if(queue.length||hasDraft()){e.preventDefault();e.returnValue='';}});$('retain-inputs').checked=false;refresh();renderQueue();
+
+// Card data: keep the Anki field order and the exact blank format unchanged.
+const MAX_OPTIONS = 5;
+const BLANK = ' ______ ';
+const FIELD_NAMES = ['提问', '选项1', '选项2', '选项3', '选项4', '选项5', '音源', '解释', '提问类型', '答案', '音频'];
+const EXPLANATION_FIELD = 7;
+const STATUS = {
+  incomplete: ['', '请输入完整文字及至少两个不同选项。'],
+  duplicate: ['error', '已输入的选项必须互不相同，请修改重复的选项。'],
+  none: ['error', '没有任何选项与原文完全匹配，请核对文字或活用形式。'],
+};
+
+function positions(text, part) {
+  const result = [];
+  for (let i = text.indexOf(part); i !== -1; i = text.indexOf(part, i + 1)) {
+    result.push(i);
+  }
+  return result;
+}
+
+function analyze(source, options) {
+  const entries = options.map((value, index) => ({ value, index })).filter(entry => entry.value);
+  if (!source.trim() || entries.length < 2) return { kind: 'incomplete', matches: [] };
+  if (new Set(entries.map(entry => entry.value)).size !== entries.length) {
+    return { kind: 'duplicate', matches: [] };
+  }
+  const matches = entries.map(entry => ({ ...entry, positions: positions(source, entry.value) }))
+    .filter(entry => entry.positions.length);
+  return { kind: matches.length === 1 ? 'unique' : matches.length ? 'multiple' : 'none', matches };
+}
+
+function shuffled(items) {
+  const result = [...items];
+  for (let i = result.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [result[i], result[j]] = [result[j], result[i]];
+  }
+  return result;
+}
+
+function normalizeExplanation(value) {
+  const text = value.trim();
+  return !text || /[。.!！?？]$/u.test(text) ? text : text + '。';
+}
+
+const HTML_ENTITIES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+function escapeHTML(value) {
+  return value.replace(/[&<>"']/g, character => HTML_ENTITIES[character]);
+}
+
+function explanationText(value) {
+  return escapeHTML(normalizeExplanation(value)).replace(/\r\n|\r|\n/g, '<br>');
+}
+
+function makeCard(source, match, position, ordered, explanations, questionExplanation) {
+  const options = ordered.map(value => value ?? '');
+  while (options.length < MAX_OPTIONS) options.push('');
+  const lines = [explanationText(questionExplanation)];
+  for (const [index, value] of options.entries()) {
+    const explanation = explanations.get(value);
+    if (!value || !explanation?.trim()) continue;
+    const label = escapeHTML(value);
+    const formatted = index === 0 ? `<strong style="color:#0000ff">${label}</strong>` : label;
+    lines.push(`${formatted}：${explanationText(explanation)}`);
+  }
+  const question = source.slice(0, position) + BLANK + source.slice(position + match.value.length);
+  return [question, ...options, source, lines.filter(Boolean).join('<br>'), '', '', ''];
+}
+
+function tsvCell(value) {
+  return /[\t\r\n"]/.test(value) || value.startsWith('#') ? '"' + value.replace(/"/g, '""') + '"' : value;
+}
+
+function toTSV(cards) {
+  return cards.map(card => card.map(tsvCell).join('\t')).join('\n') + '\n';
+}
+
+// UI references are collected once. Each option and its explanation share one row.
+const $ = id => document.getElementById(id);
+const ui = {
+  source: $('source'), questionExplanation: $('question-explanation'), options: $('options'),
+  status: $('status'), occurrenceWrap: $('occurrence-wrap'), occurrence: $('occurrence'),
+  add: $('add'), reset: $('reset'), retain: $('retain-inputs'), question: $('question'),
+  previewOptions: $('preview-options'), fields: $('fields'), queueList: $('queue-list'),
+  count: $('count'), clearQueue: $('clear-queue'), exportAll: $('export-all'), toast: $('toast'),
+};
+
+function element(tag, className = '', text = '') {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text) node.textContent = text;
+  return node;
+}
+
+function createOptionRow(index) {
+  const number = index + 1;
+  const row = element('div', 'option-input');
+  const label = element('label', '', String(number).padStart(2, '0'));
+  const input = element('input', 'option-value');
+  const explanation = element('input', 'option-explanation');
+  input.id = `option-${index}`;
+  label.htmlFor = input.id;
+  explanation.id = `explanation-${index}`;
+  input.placeholder = `候选选项 ${number}`;
+  explanation.placeholder = '选项解释';
+  explanation.setAttribute('aria-label', `候选选项 ${number} 的解释（选填）`);
+  for (const control of [input, explanation]) {
+    control.type = 'text';
+    control.autocomplete = 'off';
+    control.spellcheck = false;
+  }
+  row.hidden = index > 0;
+  row.append(label, input, explanation);
+  ui.options.append(row);
+  return { row, input, explanation };
+}
+
+const rows = Array.from({ length: MAX_OPTIONS }, (_, index) => createOptionRow(index));
+const fieldCells = FIELD_NAMES.slice(0, EXPLANATION_FIELD + 1).map(name => {
+  const tr = element('tr');
+  const th = element('th', '', name);
+  th.scope = 'row';
+  const td = element('td');
+  tr.append(th, td);
+  ui.fields.append(tr);
+  return td;
+});
+
+let card = null;
+let analysis = null;
+let analysisKey = null;
+let orderKey = null;
+let ordered = [];
+let selectedPosition = null;
+let previewKey = null;
+let fieldValues = [];
+const queue = [];
+let toastTimer;
+
+function setStatus(kind, message) {
+  const className = kind ? `status ${kind}` : 'status';
+  if (ui.status.className !== className) ui.status.className = className;
+  if (ui.status.textContent !== message) ui.status.textContent = message;
+}
+
+function updateOccurrence(source, match) {
+  ui.occurrenceWrap.hidden = !match || match.positions.length === 1;
+  ui.occurrence.replaceChildren();
+  if (!match) return;
+  if (match.positions.length === 1) {
+    selectedPosition = match.positions[0];
+    return;
+  }
+  const placeholder = element('option', '', '请选择出现位置');
+  placeholder.value = '';
+  ui.occurrence.append(placeholder);
+  match.positions.forEach((position, index) => {
+    const before = source.slice(Math.max(0, position - 12), position);
+    const after = source.slice(position + match.value.length, position + match.value.length + 12);
+    const option = element('option', '', `第 ${index + 1} 处：${before}【${match.value}】${after}`);
+    option.value = String(position);
+    ui.occurrence.append(option);
+  });
+  ui.occurrence.value = selectedPosition === null ? '' : String(selectedPosition);
+}
+
+function refresh() {
+  const source = ui.source.value;
+  const options = rows.map(({ input }) => input.value.trim());
+  const lastFilled = options.findLastIndex(Boolean);
+  const lastExplained = rows.findLastIndex(({ explanation }) => explanation.value.trim());
+  rows.forEach(({ row }, index) => {
+    row.hidden = index > Math.max(lastFilled + 1, lastExplained);
+  });
+
+  // Changing explanation text must not repeat matching, shuffle choices or rebuild the occurrence menu.
+  const newAnalysisKey = JSON.stringify([source, options]);
+  if (newAnalysisKey !== analysisKey) {
+    analysisKey = newAnalysisKey;
+    analysis = analyze(source, options);
+    const newOrderKey = JSON.stringify([source, options.filter(Boolean)]);
+    if (newOrderKey !== orderKey) {
+      orderKey = newOrderKey;
+      selectedPosition = null;
+      ordered = [];
+    }
+    rows.forEach(({ row }, index) => {
+      const matched = analysis.matches.some(match => match.index === index);
+      row.classList.toggle('match', analysis.kind === 'unique' && matched);
+      row.classList.toggle('ambiguous', analysis.kind === 'multiple' && matched);
+    });
+    updateOccurrence(source, analysis.kind === 'unique' ? analysis.matches[0] : null);
+  }
+
+  card = null;
+  const { kind, matches } = analysis;
+  if (kind in STATUS) {
+    setStatus(...STATUS[kind]);
+  } else if (kind === 'multiple') {
+    setStatus('warn', '检测到多个匹配项：' + matches.map(match => `「${match.value}」`).join('、') + '。请修改选项或原文，使匹配项唯一。');
+  } else {
+    const match = matches[0];
+    if (selectedPosition === null) {
+      setStatus('warn', `唯一匹配项为「${match.value}」，但原文中出现多次，请指定挖空位置。`);
+    } else {
+      if (!ordered.length) ordered = [match.value, ...shuffled(options.filter(value => value && value !== match.value))];
+      const explanations = new Map(rows.map(({ explanation }, index) => [options[index], explanation.value]));
+      card = makeCard(source, match, selectedPosition, ordered, explanations, ui.questionExplanation.value);
+      setStatus('success', `唯一匹配：${match.value} · 已自动挖空并生成卡片`);
+    }
+  }
+  renderPreview(options.filter(Boolean).length);
+}
+
+function renderPreview(optionCount) {
+  const question = card ? card[0] : '生成后的挖空题将在这里显示。';
+  const choices = card ? card.slice(1, MAX_OPTIONS + 1).filter(Boolean) : Array(Math.max(2, optionCount)).fill('—');
+  const key = JSON.stringify([Boolean(card), question, choices]);
+  if (key !== previewKey) {
+    previewKey = key;
+    ui.question.textContent = question;
+    ui.question.classList.toggle('empty', !card);
+    ui.previewOptions.replaceChildren(...choices.map((value, index) => {
+      const correct = card && index === 0;
+      const choice = element('div', correct ? 'choice correct' : 'choice');
+      choice.append(element('span', 'num', String(index + 1)), element('span', card ? 'value' : 'value empty', value));
+      if (correct) choice.append(element('span', 'tag', '正确选项'));
+      return choice;
+    }));
+  }
+  // Keep the table nodes stable; update only cells whose values actually changed.
+  fieldCells.forEach((cell, index) => {
+    const value = card?.[index] || '';
+    if (value === fieldValues[index]) return;
+    cell.classList.toggle('empty', !value);
+    if (index === EXPLANATION_FIELD && value) cell.innerHTML = value; // makeCard escapes all user text.
+    else cell.textContent = value || '（空）';
+    fieldValues[index] = value;
+  });
+  ui.add.disabled = !card;
+}
+
+function renderQueue() {
+  ui.count.textContent = `${queue.length} 张`;
+  ui.exportAll.disabled = ui.clearQueue.disabled = !queue.length;
+  if (!queue.length) {
+    ui.queueList.replaceChildren(element('div', 'queue-empty', '尚未添加卡片。完成录入后点击「加入制卡队列」。'));
+    return;
+  }
+  ui.queueList.replaceChildren(...queue.map((item, index) => {
+    const row = element('div', 'queue-row');
+    const body = element('div', 'body');
+    body.append(element('div', 'q', `${index + 1}. ${item[0]}`), element('div', 'ans', `正确选项：${item[1]}`));
+    const remove = element('button', 'small danger', '移除');
+    remove.type = 'button';
+    remove.dataset.index = String(index);
+    row.append(body, remove);
+    return row;
+  }));
+}
+
+function reset(retainInputs = false) {
+  ui.source.value = '';
+  if (!retainInputs) {
+    ui.questionExplanation.value = '';
+    rows.forEach(({ input, explanation }) => { input.value = ''; explanation.value = ''; });
+  }
+  analysisKey = orderKey = null;
+  refresh();
+  ui.source.focus();
+}
+
+function hasDraft() {
+  return Boolean(ui.source.value || ui.questionExplanation.value || rows.some(({ input, explanation }) => input.value || explanation.value));
+}
+
+function toast(message) {
+  clearTimeout(toastTimer);
+  ui.toast.textContent = message;
+  ui.toast.hidden = false;
+  toastTimer = setTimeout(() => { ui.toast.hidden = true; }, 2800);
+}
+
+function download(cards) {
+  const url = URL.createObjectURL(new Blob([toTSV(cards)], { type: 'text/tab-separated-values;charset=utf-8' }));
+  const link = element('a');
+  const date = new Date();
+  const stamp = [date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'), String(date.getDate()).padStart(2, '0')].join('');
+  link.href = url;
+  link.download = `anki_mc_${stamp}_${cards.length}cards.tsv`;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+// Attach listeners once; queue removal uses event delegation.
+const explanationInputs = [ui.questionExplanation, ...rows.map(row => row.explanation)];
+[ui.source, ...rows.map(row => row.input), ...explanationInputs].forEach(input => input.addEventListener('input', refresh));
+explanationInputs.forEach(input => input.addEventListener('blur', () => {
+  const normalized = normalizeExplanation(input.value);
+  if (input.value !== normalized) {
+    input.value = normalized;
+    refresh();
+  }
+}));
+ui.occurrence.addEventListener('change', () => {
+  selectedPosition = ui.occurrence.value === '' ? null : Number(ui.occurrence.value);
+  refresh();
+});
+ui.reset.addEventListener('click', () => {
+  if (!hasDraft() || confirm('清空当前录入？已加入队列的卡片不会受影响。')) reset();
+});
+ui.add.addEventListener('click', () => {
+  if (!card) return;
+  queue.push(card);
+  renderQueue();
+  const retain = ui.retain.checked;
+  reset(retain);
+  toast(retain ? '已加入制卡队列 · 已保留选项和解释' : '已加入制卡队列');
+});
+ui.queueList.addEventListener('click', event => {
+  const button = event.target.closest('button[data-index]');
+  if (!button) return;
+  queue.splice(Number(button.dataset.index), 1);
+  renderQueue();
+});
+ui.clearQueue.addEventListener('click', () => {
+  if (queue.length && confirm(`清空全部 ${queue.length} 张队列卡片？`)) {
+    queue.length = 0;
+    renderQueue();
+  }
+});
+ui.exportAll.addEventListener('click', () => { if (queue.length) download(queue); });
+window.addEventListener('beforeunload', event => {
+  if (queue.length || hasDraft()) {
+    event.preventDefault();
+    event.returnValue = '';
+  }
+});
+ui.retain.checked = false;
+refresh();
+renderQueue();
 </script>
-</body></html>
+</body>
+</html>
