@@ -504,7 +504,7 @@ summary {
     <div class="head">
       <h1>
         <img id="heading-icon" class="heading-icon" width="42" height="42" alt="" aria-hidden="true">
-        <span>Anki 选择题制卡工作台 <span class="sub">V2.5</span></span>
+        <span>Anki 选择题制卡工作台 <span class="sub">V2.6</span></span>
       </h1>
     </div>
   </header>
@@ -589,6 +589,7 @@ summary {
           <button class="primary" id="export-all" type="button" disabled>导出全部 TSV</button>
         </div>
       </div>
+      <p id="queue-storage-warning" class="status warn" role="status" hidden></p>
       <div id="queue-list" class="queue-list"></div>
     </section>
   </main>
@@ -680,6 +681,7 @@ const ui = {
   add: $('add'), reset: $('reset'), retain: $('retain-inputs'), question: $('question'),
   previewOptions: $('preview-options'), fields: $('fields'), queueList: $('queue-list'),
   count: $('count'), clearQueue: $('clear-queue'), exportAll: $('export-all'), toast: $('toast'),
+  queueStorageWarning: $('queue-storage-warning'),
 };
 
 function element(tag, className = '', text = '') {
@@ -731,8 +733,44 @@ let ordered = [];
 let selectedPosition = null;
 let previewKey = null;
 let fieldValues = [];
-const queue = [];
+// Stable storage key across releases.
+const QUEUE_STORAGE_KEY = 'anki-japanese-mc-builder:queue:v1';
+let queueUnsaved = false;
+const queue = loadQueue();
 let toastTimer;
+
+function loadQueue() {
+  try {
+    const raw = localStorage.getItem(QUEUE_STORAGE_KEY);
+    if (raw === null) return [];
+    const saved = JSON.parse(raw);
+    if (!Array.isArray(saved) || !saved.every(item =>
+      Array.isArray(item) && item.length === FIELD_NAMES.length && item.every(value => typeof value === 'string'))) {
+      throw new Error('Invalid saved queue');
+    }
+    return saved;
+  } catch {
+    setQueueStorageWarning('无法读取本地制卡队列。请检查浏览器存储权限或数据是否损坏。');
+    return [];
+  }
+}
+
+function saveQueue() {
+  try {
+    if (queue.length) localStorage.setItem(QUEUE_STORAGE_KEY, JSON.stringify(queue));
+    else localStorage.removeItem(QUEUE_STORAGE_KEY);
+    queueUnsaved = false;
+    setQueueStorageWarning('');
+  } catch {
+    queueUnsaved = true;
+    setQueueStorageWarning('制卡队列未能保存到本地。请检查存储权限或空间，并在离开前导出；旧队列可能仍会在下次打开时恢复。');
+  }
+}
+
+function setQueueStorageWarning(message) {
+  ui.queueStorageWarning.textContent = message;
+  ui.queueStorageWarning.hidden = !message;
+}
 
 function setStatus(kind, message) {
   const className = kind ? `status ${kind}` : 'status';
@@ -911,6 +949,7 @@ ui.reset.addEventListener('click', () => {
 ui.add.addEventListener('click', () => {
   if (!card) return;
   queue.push(card);
+  saveQueue();
   renderQueue();
   const retain = ui.retain.checked;
   reset(retain);
@@ -925,17 +964,19 @@ ui.queueList.addEventListener('click', event => {
   const button = event.target.closest('button[data-index]');
   if (!button) return;
   queue.splice(Number(button.dataset.index), 1);
+  saveQueue();
   renderQueue();
 });
 ui.clearQueue.addEventListener('click', () => {
   if (queue.length && confirm(`清空全部 ${queue.length} 张队列卡片？`)) {
     queue.length = 0;
+    saveQueue();
     renderQueue();
   }
 });
 ui.exportAll.addEventListener('click', () => { if (queue.length) download(queue); });
 window.addEventListener('beforeunload', event => {
-  if (queue.length || hasDraft()) {
+  if (queueUnsaved || hasDraft()) {
     event.preventDefault();
     event.returnValue = '';
   }

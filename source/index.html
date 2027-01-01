@@ -525,7 +525,7 @@ summary {
     <div class="head">
       <h1>
         <img id="heading-icon" class="heading-icon" width="42" height="42" alt="" aria-hidden="true">
-        <span>Anki 选择题制卡工作台 <span class="sub">V2.5</span></span>
+        <span>Anki 选择题制卡工作台 <span class="sub">V2.6</span></span>
       </h1>
     </div>
   </header>
@@ -618,6 +618,7 @@ summary {
           <button class="primary" id="export-all" type="button" disabled>导出全部 TSV</button>
         </div>
       </div>
+      <p id="queue-storage-warning" class="status warn" role="status" hidden></p>
       <div id="queue-list" class="queue-list"></div>
     </section>
   </main>
@@ -720,6 +721,7 @@ const ui = {
   add: $('add'), reset: $('reset'), retain: $('retain-inputs'), question: $('question'),
   previewOptions: $('preview-options'), fields: $('fields'), queueList: $('queue-list'),
   count: $('count'), clearQueue: $('clear-queue'), exportAll: $('export-all'), toast: $('toast'),
+  queueStorageWarning: $('queue-storage-warning'),
 };
 
 // 创建普通 DOM 元素，用户文本默认通过 textContent 写入。
@@ -775,8 +777,48 @@ let ordered = [];
 let selectedPosition = null;
 let previewKey = null;
 let fieldValues = [];
-const queue = [];
+// 本地存储键独立于网页版本号，更新 GitHub Pages 后可继续读取旧队列。
+const QUEUE_STORAGE_KEY = 'anki-japanese-mc-builder:queue:v1';
+let queueUnsaved = false;
+const queue = loadQueue();
 let toastTimer;
+
+// 恢复队列：校验 JSON、数组长度以及每个字段的类型，避免损坏数据影响网页启动。
+// 读取失败时不自动覆盖存储；只有用户实际修改队列时才尝试重新保存。
+function loadQueue() {
+  try {
+    const raw = localStorage.getItem(QUEUE_STORAGE_KEY);
+    if (raw === null) return [];
+    const saved = JSON.parse(raw);
+    if (!Array.isArray(saved) || !saved.every(item =>
+      Array.isArray(item) && item.length === FIELD_NAMES.length && item.every(value => typeof value === 'string'))) {
+      throw new Error('Invalid saved queue');
+    }
+    return saved;
+  } catch {
+    setQueueStorageWarning('无法读取本地制卡队列。请检查浏览器存储权限或数据是否损坏。');
+    return [];
+  }
+}
+
+// 每次新增、移除或确认清空后立即同步，而不是等到关闭网页时再写入。
+// 空队列删除对应键；写入失败保留内存数据，并显示持续警告，提醒用户导出。
+function saveQueue() {
+  try {
+    if (queue.length) localStorage.setItem(QUEUE_STORAGE_KEY, JSON.stringify(queue));
+    else localStorage.removeItem(QUEUE_STORAGE_KEY);
+    queueUnsaved = false;
+    setQueueStorageWarning('');
+  } catch {
+    queueUnsaved = true;
+    setQueueStorageWarning('制卡队列未能保存到本地。请检查存储权限或空间，并在离开前导出；旧队列可能仍会在下次打开时恢复。');
+  }
+}
+
+function setQueueStorageWarning(message) {
+  ui.queueStorageWarning.textContent = message;
+  ui.queueStorageWarning.hidden = !message;
+}
 
 // 更新状态提示，仅在类别或文本变化时修改 DOM。
 function setStatus(kind, message) {
@@ -971,6 +1013,7 @@ ui.reset.addEventListener('click', () => {
 ui.add.addEventListener('click', () => {
   if (!card) return;
   queue.push(card);
+  saveQueue();
   renderQueue();
   const retain = ui.retain.checked;
   reset(retain);
@@ -987,24 +1030,26 @@ ui.queueList.addEventListener('click', event => {
   const button = event.target.closest('button[data-index]');
   if (!button) return;
   queue.splice(Number(button.dataset.index), 1);
+  saveQueue();
   renderQueue();
 });
 // 清空整个队列前要求确认；批量导出只包含已经加入的卡片。
 ui.clearQueue.addEventListener('click', () => {
   if (queue.length && confirm(`清空全部 ${queue.length} 张队列卡片？`)) {
     queue.length = 0;
+    saveQueue();
     renderQueue();
   }
 });
 ui.exportAll.addEventListener('click', () => { if (queue.length) download(queue); });
-// 页面离开保护：存在队列或草稿时请求浏览器显示离开确认（实际显示由浏览器决定）。
+// 页面离开保护：已成功保存的队列无需阻止离开；仅在有未保存的队列修改或录入草稿时提醒。
 window.addEventListener('beforeunload', event => {
-  if (queue.length || hasDraft()) {
+  if (queueUnsaved || hasDraft()) {
     event.preventDefault();
     event.returnValue = '';
   }
 });
-// 九、初始化：每次加载开关默认关闭，刷新录入预览和空队列。
+// 九、初始化：每次加载开关默认关闭，刷新录入预览，并渲染从本地存储恢复的队列。
 ui.retain.checked = false;
 refresh();
 renderQueue();
