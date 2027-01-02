@@ -223,7 +223,7 @@ textarea {
   background: var(--error-bg);
   color: var(--error);
 }
-/* 操作按钮区域：允许换行，保留开关靠右。 */
+/* 操作按钮区域：两个独立保留开关作为一组靠右，窄屏允许换行。 */
 .actions {
   display: flex;
   flex-wrap: wrap;
@@ -289,8 +289,8 @@ summary {
   padding: 12px;
   border-radius: 10px;
   min-height: 64px;
-  font-size: 18px;
-  line-height: 1.7;
+  /* 与原文输入框共用 body 字号及行高。 */
+  font: inherit;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
@@ -402,8 +402,8 @@ summary {
 [hidden] {
   display: none !important;
 }
-/* 响应式布局：窄屏改为单列；更窄屏缩小标题图标及选项输入框内边距，保持字体一致。 */
-@media(max-width:820px) {
+/* 响应式布局：视口宽度不超过 700px 时改为单列；更窄屏缩小标题图标及选项输入框内边距，保持字体一致。 */
+@media(max-width:700px) {
   .workspace {
     grid-template-columns: 1fr;
   }
@@ -444,12 +444,22 @@ summary {
     transition: none !important;
   }
 }
-/* 保留选项和解释开关：默认关闭；选中时滑块向右移动。 */
+/* 两个独立开关默认关闭；仅影响新卡片录入后的清空行为。 */
+.retain-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px 12px;
+  margin-left: auto;
+  max-width: 100%;
+}
 .retain-switch {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  margin: 0 0 0 auto;
+  margin: 0;
+  white-space: nowrap;
   cursor: pointer;
   user-select: none;
   color: var(--muted);
@@ -498,7 +508,7 @@ summary {
   <header class="head">
     <h1>
       <img id="heading-icon" class="heading-icon" width="42" height="42" alt="">
-      <span>Anki 选择题制卡工作台 <span class="sub">V3.2</span></span>
+      <span>Anki 选择题制卡工作台 <span class="sub">V3.4</span></span>
     </h1>
   </header>
   <!-- 图标初始化：Canvas 绘制透明圆角，仅生成显示用图标，不改原图数据。 -->
@@ -567,9 +577,14 @@ summary {
             <button id="reset" type="button" aria-keyshortcuts="Control+Alt+F2" aria-describedby="reset-shortcut">清空</button>
             <span class="shortcut-tooltip" id="reset-shortcut" role="tooltip">快捷键：Ctrl + Alt + F2</span>
           </span>
-          <label class="retain-switch" for="retain-inputs">
-            <input id="retain-inputs" type="checkbox" role="switch" autocomplete="off">保留选项和解释
-          </label>
+          <div class="retain-controls">
+            <label class="retain-switch" for="retain-options">
+              <input id="retain-options" type="checkbox" role="switch" autocomplete="off">保留选项
+            </label>
+            <label class="retain-switch" for="retain-explanations">
+              <input id="retain-explanations" type="checkbox" role="switch" autocomplete="off">保留解释
+            </label>
+          </div>
         </div>
       </section>
       <section class="panel" aria-labelledby="preview-title">
@@ -694,7 +709,8 @@ const $ = id => document.getElementById(id);
 const ui = {
   source: $('source'), questionExplanation: $('question-explanation'), options: $('options'),
   status: $('status'), occurrenceWrap: $('occurrence-wrap'), occurrence: $('occurrence'),
-  add: $('add'), reset: $('reset'), retain: $('retain-inputs'), question: $('question'),
+  add: $('add'), reset: $('reset'), retainOptions: $('retain-options'),
+  retainExplanations: $('retain-explanations'), question: $('question'),
   previewOptions: $('preview-options'), fields: $('fields'), queueList: $('queue-list'),
   count: $('count'), clearQueue: $('clear-queue'), exportAll: $('export-all'), toast: $('toast'),
   queueStorageWarning: $('queue-storage-warning'), editNote: $('edit-note'),
@@ -1084,19 +1100,21 @@ function finishEdit() {
   ui.source.focus({ preventScroll: true });
 }
 
-// 清空当前录入：若保留开关开启，只清空原文；否则清空全部。重置缓存并将焦点返回原文。
-function reset(retainInputs = false) {
+// 原文始终清空；候选选项和全部解释分别由独立参数控制，默认均清空。
+// 仅保留解释时，解释留在原输入行，refresh() 保证这些行仍可见。
+function reset(retainOptions = false, retainExplanations = false) {
   ui.source.value = '';
-  if (!retainInputs) {
+  if (!retainOptions) rows.forEach(({ input }) => { input.value = ''; });
+  if (!retainExplanations) {
     ui.questionExplanation.value = '';
-    rows.forEach(({ input, explanation }) => { input.value = ''; explanation.value = ''; });
+    rows.forEach(({ explanation }) => { explanation.value = ''; });
   }
   analysisKey = orderKey = null;
   refresh();
   ui.source.focus();
 }
 
-// 检测未清空的草稿，用于手动清空确认和离开页面提醒。
+// 检测未清空的草稿，仅用于离开页面提醒。
 function hasDraft() {
   return Boolean(ui.source.value || ui.questionExplanation.value || rows.some(({ input, explanation }) => input.value || explanation.value));
 }
@@ -1138,10 +1156,8 @@ ui.occurrence.addEventListener('change', () => {
   selectedPosition = ui.occurrence.value === '' ? null : Number(ui.occurrence.value);
   refresh();
 });
-// 手动清空始终清除全部录入，不受保留开关影响。
-ui.reset.addEventListener('click', () => {
-  if (!hasDraft() || confirm('清空当前录入？已加入队列的卡片不会受影响。')) reset();
-});
+// 手动清空立即清除全部录入，无需确认，不受保留开关影响，也不修改队列。
+ui.reset.addEventListener('click', () => reset());
 // 加入与保存共用校验后的卡片；编辑在原位置替换，而不是重复添加。
 ui.add.addEventListener('click', () => {
   if (!card) return;
@@ -1168,16 +1184,18 @@ ui.add.addEventListener('click', () => {
   queueDrafts.set(record, draft);
   queue.push(record);
   commitQueueChange();
-  const retain = ui.retain.checked;
-  reset(retain);
-  toast(retain ? '已加入制卡队列 · 已保留选项和解释' : '已加入制卡队列');
+  const retainOptions = ui.retainOptions.checked;
+  const retainExplanations = ui.retainExplanations.checked;
+  reset(retainOptions, retainExplanations);
+  const retained = [retainOptions && '选项', retainExplanations && '解释'].filter(Boolean);
+  toast('已加入制卡队列' + (retained.length ? ' · 已保留' + retained.join('和') : ''));
 });
 ui.cancelEdit.addEventListener('click', () => {
   if (!editing) return;
   finishEdit();
   renderQueue();
 });
-// 快捷键：F1 录入或保存修改，F2 清空当前录入。复用按钮事件，保留原有校验和清空确认。
+// 快捷键：F1 录入或保存修改，F2 清空当前录入。复用按钮事件，保留录入校验；清空无需确认。
 // 只响应 Ctrl+Alt 组合，避免长按重复触发或打断输入法组合文字。
 document.addEventListener('keydown', event => {
   if (!event.ctrlKey || !event.altKey || event.shiftKey || event.metaKey || event.isComposing) return;
@@ -1243,7 +1261,7 @@ window.addEventListener('beforeunload', event => {
   }
 });
 // 九、初始化：每次加载开关默认关闭，刷新录入预览，并渲染从本地存储恢复的队列。
-ui.retain.checked = false;
+ui.retainOptions.checked = ui.retainExplanations.checked = false;
 refresh();
 renderQueue();
 </script>
